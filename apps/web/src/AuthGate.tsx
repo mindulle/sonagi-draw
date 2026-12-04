@@ -282,3 +282,9 @@ export function requireLogin(): boolean {
 	if (auth) auth.openLogin()
 	return true
 }
+
+/** Explicitly open the login dialog for features that are unavailable to anonymous readers. */
+export function openLoginDialog(): void {
+	const auth = (window as any).__drawAuth
+	if (auth) auth.openLogin()
+}

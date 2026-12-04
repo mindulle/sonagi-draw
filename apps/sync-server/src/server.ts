@@ -25,6 +25,8 @@ import path from 'path'
 import crypto from 'node:crypto'
 import { Readable } from 'node:stream'
 import { withFileLock } from './fileLock'
+import { registerAssetProxy } from './assetProxy'
+import { isProtectedApiPath } from './authPolicy'
 
 
 
@@ -204,7 +206,7 @@ app.addHook('onRequest', async (req, res) => {
 	const url = req.url || ''
 	// 읽기는 공개, 쓰기·에이전트 브리지는 인증이 필요하다.
 	// 공개 GET 은 allowlist 로만 연다(브리지 상태/로그, karakeep 같은 내부 프록시는 제외).
-	const protectedApi = url.startsWith('/api/') && !url.startsWith('/api/auth')
+	const protectedApi = isProtectedApiPath(url)
 	// 업로드 쓰기도 함께 보호한다(공개 버킷에 임의 파일을 밀어넣는 것 방지).
 	// 조회(GET/HEAD)는 이미지 렌더를 위해 열어 둔다.
 	const protectedUpload = url.startsWith('/uploads/') && req.method !== 'GET' && req.method !== 'HEAD'
@@ -224,6 +226,7 @@ app.addHook('onRequest', async (req, res) => {
 
 
 app.register(async (app) => {
+	await registerAssetProxy(app)
 	// This is the main entrypoint for the multiplayer sync
 app.addHook('onRequest', async (req) => console.log('REQ:', req.url))
 	app.get('/connect/:roomId', { websocket: true }, async (socket, req) => {

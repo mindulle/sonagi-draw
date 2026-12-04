@@ -1,6 +1,7 @@
 import { WiredAssetCardProps, WiredAssetCardMigrations } from '@sonagi-draw/schema'
 import { HTMLContainer, ShapeUtil, TLBaseShape, Rectangle2d, RecordProps } from 'tldraw'
 import { tokens } from '@sonagi/tokens'
+import { toAssetHubProxyUrl } from './assetUrls'
 
 export type WiredAssetCardShape = TLBaseShape<
     'wired-asset-card',
@@ -47,6 +48,7 @@ export class WiredAssetCardShapeUtil extends ShapeUtil<WiredAssetCardShape> {
     override component(shape: WiredAssetCardShape) {
         try {
             const { w, h, title, ext, tags, imageUrl } = shape.props
+            const resolvedImageUrl = toAssetHubProxyUrl(imageUrl)
             const imgH = h * 0.6 // Image takes top 60%
             
             return (
@@ -81,9 +83,22 @@ export class WiredAssetCardShapeUtil extends ShapeUtil<WiredAssetCardShape> {
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             overflow: 'hidden'
                         }}>
-                            {imageUrl ? (
-                                <a href={imageUrl} target="_blank" rel="noopener noreferrer" onPointerDown={e => e.stopPropagation()} style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', pointerEvents: 'all' }}>
-                                    <img src={imageUrl} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} draggable={false} title="새 탭에서 원본 보기" />
+                            {resolvedImageUrl ? (
+                                <a href={resolvedImageUrl} target="_blank" rel="noopener noreferrer" onPointerDown={e => e.stopPropagation()} style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', pointerEvents: 'all' }}>
+                                    <img
+                                        src={resolvedImageUrl}
+                                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                                        draggable={false}
+                                        title="새 탭에서 원본 보기"
+                                        onError={e => {
+                                            e.currentTarget.style.display = 'none'
+                                            const fallback = e.currentTarget.nextElementSibling as HTMLElement | null
+                                            if (fallback) fallback.style.display = 'flex'
+                                        }}
+                                    />
+                                    <span style={{ display: 'none', padding: 12, color: '#6b7280', textAlign: 'center' }}>
+                                        로그인 후 이미지를 볼 수 있습니다.
+                                    </span>
                                 </a>
                             ) : (
                                 <span style={{ color: tokens["--semantic-light-color-text-disabled"] || '#ccc', fontSize: '14px' }}>No Image</span>
@@ -103,8 +118,8 @@ export class WiredAssetCardShapeUtil extends ShapeUtil<WiredAssetCardShape> {
                                 <div style={{ display: 'flex', gap: '4px' }}>
                                     <span style={{ background: tokens["--semantic-light-color-border-default"] || '#e5e7eb', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>{ext}</span>
                                 </div>
-                                {imageUrl && (
-                                    <a href={imageUrl} target="_blank" rel="noopener noreferrer" onPointerDown={e => e.stopPropagation()} style={{ color: tokens["--semantic-light-color-accent-default"] || '#3b82f6', textDecoration: 'none', fontWeight: 'bold', pointerEvents: 'all' }}>
+                                {resolvedImageUrl && (
+                                    <a href={resolvedImageUrl} target="_blank" rel="noopener noreferrer" onPointerDown={e => e.stopPropagation()} style={{ color: tokens["--semantic-light-color-accent-default"] || '#3b82f6', textDecoration: 'none', fontWeight: 'bold', pointerEvents: 'all' }}>
                                         원본 열기 ↗
                                     </a>
                                 )}

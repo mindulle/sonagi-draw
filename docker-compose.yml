@@ -16,6 +16,9 @@ services:
       dockerfile: apps/sync-server/Dockerfile
     ports:
       - "5858:5858"
+    env_file:
+      - path: ./apps/sync-server/.env
+        required: false
     volumes:
       # Sync server rooms data
       - ./apps/sync-server/.rooms:/app/apps/sync-server/.rooms

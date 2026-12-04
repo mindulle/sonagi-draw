@@ -1,6 +1,7 @@
 import { WiredReferenceCardProps, WiredReferenceCardMigrations } from '@sonagi-draw/schema'
 import { HTMLContainer, ShapeUtil, TLBaseShape, Rectangle2d, RecordProps } from 'tldraw'
 import { tokens } from '@sonagi/tokens'
+import { toAssetHubProxyUrl } from './assetUrls'
 
 export type WiredReferenceCardShape = TLBaseShape<
     'wired-reference-card',
@@ -45,6 +46,7 @@ export class WiredReferenceCardShapeUtil extends ShapeUtil<WiredReferenceCardSha
     override component(shape: WiredReferenceCardShape) {
         try {
             const { w, h, title, url, imageUrl } = shape.props
+            const resolvedImageUrl = toAssetHubProxyUrl(imageUrl)
             const imgH = h - 60 // Leave 60px for bottom bar
             
             return (
@@ -85,10 +87,10 @@ export class WiredReferenceCardShapeUtil extends ShapeUtil<WiredReferenceCardSha
                             overflow: 'hidden',
                             borderRadius: '4px'
                         }}>
-                            {imageUrl ? (
+                            {resolvedImageUrl ? (
                                 <>
                                     <img 
-                                        src={imageUrl} 
+                                        src={resolvedImageUrl}
                                         alt={title}
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
                                         draggable={false} 

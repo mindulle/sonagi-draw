@@ -1,6 +1,7 @@
 import { WiredMcpInboxProps, WiredMcpInboxMigrations } from '@sonagi-draw/schema'
 import { HTMLContainer, ShapeUtil, TLBaseShape, Rectangle2d, RecordProps } from 'tldraw'
 import { tokens } from '@sonagi/tokens'
+import { toAssetHubProxyUrl } from './assetUrls'
 
 export type WiredMcpInboxShape = TLBaseShape<'wired-mcp-inbox', { w: number, h: number, title: string, payload: string }>
 
@@ -42,7 +43,7 @@ export class WiredMcpInboxShapeUtil extends ShapeUtil<WiredMcpInboxShape> {
                         )}
                         {Array.isArray(parsed) && parsed.map((item: any, i: number) => (
                             <div key={i} style={{ background: tokens["--semantic-light-color-bg-elevated"] || '#fff', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                                {item.imageUrl && <img src={item.imageUrl} alt="" style={{ maxWidth: '100%', borderRadius: '4px', marginBottom: '8px' }} />}
+                                {item.imageUrl && <img src={toAssetHubProxyUrl(item.imageUrl)} alt="" style={{ maxWidth: '100%', borderRadius: '4px', marginBottom: '8px' }} />}
                                 {item.text && <div style={{ fontSize: '14px', color: tokens["--semantic-light-color-text-secondary"] || '#334155', whiteSpace: 'pre-wrap' }}>{item.text}</div>}
                             </div>
                         ))}
