@@ -14,8 +14,9 @@ import { CustomMainMenu } from "./CustomMainMenu"
 import { AssetDrawer } from "./AssetDrawer"
 import { JambotQuickGestures } from "./JambotQuickGestures"
 import { LocalBridgeReceiver } from "./LocalBridgeReceiver"
-import { requireLogin, watchAuthReadOnly, getAuthState } from "./AuthGate"
+import { requireLogin, watchAuthReadOnly, getAuthState, subscribeAuth, openLoginDialog } from "./AuthGate"
 import { normalizeTldrawSnapshot } from "./snapshotNormalization"
+import { assetHubImageUrl, toAssetHubProxyUrl } from './assetUrls'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
 import { getAssetUrls } from '@tldraw/assets/selfHosted'
@@ -435,44 +436,53 @@ export function AgentReceiver({ roomId }: { roomId: string }) {
     const editor = useEditor();
 
     useEffect(() => {
-        const eventSource = new EventSource(`https://assets.sonagi.space/canvas-stream?room_id=${roomId}`);
-        
-        eventSource.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                if (data.ping) return;
+        let eventSource: EventSource | null = null;
+        const syncConnection = () => {
+            eventSource?.close();
+            eventSource = null;
+            if (getAuthState() !== 'authed') return;
 
-                if (data.shapes && Array.isArray(data.shapes)) {
-                    if (data.assets && Array.isArray(data.assets)) {
-                        try {
-                            editor.createAssets(data.assets);
-                        } catch (err) {
-                            console.error("AgentReceiver error creating assets:", err);
+            eventSource = new EventSource(`/api/assets/canvas-stream?room_id=${encodeURIComponent(roomId)}`);
+            eventSource.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.ping) return;
+
+                    if (data.shapes && Array.isArray(data.shapes)) {
+                        if (data.assets && Array.isArray(data.assets)) {
+                            try {
+                                editor.createAssets(data.assets);
+                            } catch (err) {
+                                console.error("AgentReceiver error creating assets:", err);
+                            }
+                        }
+                        // 하나씩 개별 생성하여 오류 발생 시 전체 크래시를 방지
+                        for (const shape of data.shapes) {
+                            try {
+                                editor.createShape(shape);
+                            } catch (err) {
+                                console.error("AgentReceiver error creating shape:", shape, err);
+                            }
                         }
                     }
-                    // 하나씩 개별 생성하여 오류 발생 시 전체 크래시를 방지
-                    for (const shape of data.shapes) {
-                        try {
-                            editor.createShape(shape);
-                        } catch (err) {
-                            console.error("AgentReceiver error creating shape:", shape, err);
-                        }
-                    }
+                } catch (e) {
+                    console.error("AgentReceiver error parsing event:", e);
                 }
-            } catch (e) {
-                console.error("AgentReceiver error parsing event:", e);
-            }
+            };
+
+            eventSource.onerror = () => {
+                // Keep silent or log minimally to avoid spam on disconnects
+            };
         };
 
-        eventSource.onerror = () => {
-            // Keep silent or log minimally to avoid spam on disconnects
-            // console.error("AgentReceiver SSE error:", e);
-        };
+        syncConnection();
+        const unsubscribe = subscribeAuth(syncConnection);
 
         return () => {
-            eventSource.close();
+            unsubscribe();
+            eventSource?.close();
         };
-    }, [editor]);
+    }, [editor, roomId]);
 
     return null;
 }
@@ -488,11 +498,15 @@ function ResourceHubSidebar() {
     const [tab, setTab] = useState<'assets'|'refs'>('assets')
 
     const searchResources = async () => {
+        if (getAuthState() !== 'authed') {
+            openLoginDialog()
+            return
+        }
         if (!query.trim()) return
         setLoading(true)
         try {
             if (tab === 'assets') {
-                const res = await fetch(`https://assets.sonagi.space/api/items?search=${encodeURIComponent(query)}&limit=10`)
+                const res = await fetch(`/api/assets/items?search=${encodeURIComponent(query)}&limit=10`)
                 if (res.ok) {
                     const data = await res.json()
                     // GET /api/items returns { total, items: [...] }, not a bare array.
@@ -534,7 +548,7 @@ function ResourceHubSidebar() {
                     title: item.name || item.title,
                     ext: item.ext || 'svg',
                     tags: (item.tags || []).join(', '),
-                    imageUrl: item.id ? `https://assets.sonagi.space/api/image/${item.id}/original` : ''
+                    imageUrl: item.id ? assetHubImageUrl(item.id) : ''
                 }
             } as any)
         } else {
@@ -625,7 +639,7 @@ function ResourceHubSidebar() {
                     >
                         <div style={{ width: '40px', height: '40px', background: '#e5e7eb', borderRadius: '4px', overflow: 'hidden', flexShrink: 0 }}>
                             {(item.id || item.imageUrl) ? (
-                                <img src={item.imageUrl || `https://assets.sonagi.space/api/image/${item.id}/original`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                <img src={item.imageUrl ? toAssetHubProxyUrl(item.imageUrl) : assetHubImageUrl(item.id)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : null}
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -635,7 +649,13 @@ function ResourceHubSidebar() {
                     </div>
                 ))}
                 {results.length === 0 && !loading && (
-                    <div style={{ textAlign: 'center', color: '#9ca3af', marginTop: '20px', fontSize: '14px' }}>검색 결과가 없습니다.</div>
+                    <div style={{ textAlign: 'center', color: '#9ca3af', marginTop: '20px', fontSize: '14px' }}>
+                        {getAuthState() === 'authed' ? '검색 결과가 없습니다.' : (
+                            <button type="button" onClick={openLoginDialog} style={{ border: 0, background: 'transparent', color: '#2563eb', cursor: 'pointer' }}>
+                                로그인 후 Asset Hub 에셋을 검색할 수 있습니다.
+                            </button>
+                        )}
+                    </div>
                 )}
             </div>
         </div>
