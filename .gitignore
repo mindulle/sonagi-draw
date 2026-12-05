@@ -1,15 +1,48 @@
 node_modules/
 **/node_modules/
-.rooms/
 .assets/
-*.pyc
-__pycache__/
 dist/
 dist-*/
 .venv/
+**/.venv/
+
+# 파이썬 바이트코드
+*.pyc
+*.pyo
+__pycache__/
+**/__pycache__/
+
+# 런타임 데이터 (room DB, 임시 라이브러리)
+.rooms/
+**/.rooms/
+**/.rooms/*.db
+*.sqlite
+*.sqlite3
+
+# 로컬 로그
+*.log
+backend.log
+frontend.log
+apps/sync-server/server.log
+deploy_loop.log
+
+# 시크릿/자격증명 (예시 파일만 커밋 허용)
 .env
 .env.*
-*.log
+!.env.example
+
+# 1Password/웹훅 로컬 아티팩트 (Discord webhook URL 노출)
+bw_item.json
+webhook.json
+
+# 옵시디언 플러그인 빌드 산출물
+apps/obsidian-plugin/
+
+# 테스트 산출물
+apps/web/playwright-report/
+apps/web/test-results/
+coverage/
+
 .DS_Store
 
 # 예시 파일은 커밋 허용
