@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { resolveAiApiBase } from './aiBase'
 
 export type IdeationMode = 'branch' | 'summarize' | 'challenge'
 
@@ -99,7 +100,7 @@ export async function generateAiIdeas(req: IdeateRequest): Promise<IdeateRespons
 	}
 
 	const validMode: IdeationMode = (mode === 'summarize' || mode === 'challenge') ? mode : 'branch'
-	const apiBase = process.env.OPENAI_API_BASE || process.env.AI_API_BASE || 'http://127.0.0.1:38107/v1'
+	const apiBase = resolveAiApiBase()
 	const apiKey = process.env.OPENAI_API_KEY || process.env.AI_API_KEY || 'dummy'
 	const model = process.env.AI_MODEL || 'gemini-3.5-flash-lite'
 

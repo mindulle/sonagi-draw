@@ -1,3 +1,5 @@
+import { resolveAiApiBase } from './aiBase'
+
 export interface MakeRealRequest {
 	shapes?: any[]
 	svg?: string
@@ -139,7 +141,7 @@ export function generateFallbackHtml(shapes: any[] = [], context = ''): string {
 export async function executeMakeReal(req: MakeRealRequest): Promise<MakeRealResponse> {
 	const { shapes = [], svg = '', context = '' } = req
 
-	const apiBase = process.env.OPENAI_API_BASE || process.env.AI_API_BASE || 'http://127.0.0.1:38107/v1'
+	const apiBase = resolveAiApiBase()
 	const apiKey = process.env.OPENAI_API_KEY || process.env.AI_API_KEY || 'dummy'
 	const model = process.env.MAKE_REAL_MODEL || 'gemini-3.5-flash-lite'
 
